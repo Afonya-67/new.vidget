@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Расписание и ДЗ</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #eef2ff;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --item-bg: #f8fafc;
+            --text: #111827;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        .widget-root {
+            container-type: size;
+            container-name: widget;
+            width: 100%;
+            height: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--card);
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            flex-shrink: 0;
+        }
+
+        .title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .btn-toggle-form {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .days-bar {
+            display: flex;
+            gap: 2px;
+            background: var(--primary-light);
+            padding: 2px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            flex-shrink: 0;
+        }
+
+        .day-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--primary);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 0;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .day-btn.active {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .add-form {
+            display: none;
+            grid-template-columns: 75px 1fr 1.2fr auto;
+            gap: 4px;
+            margin-bottom: 6px;
+            background: var(--item-bg);
+            padding: 6px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .add-form.open {
+            display: grid;
+        }
+
+        .add-form input {
+            width: 100%;
+            padding: 4px 6px;
+            font-size: 12px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .add-form input:focus {
+            border-color: var(--primary);
+        }
+
+        .btn-save {
+            background: var(--success);
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 0 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .lessons-scroll {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-right: 2px;
+        }
+
+        .lessons-scroll::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .lessons-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        .lesson-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--item-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 4px 6px;
+            min-height: 32px;
+        }
+
+        .lesson-row.done {
+            opacity: 0.6;
+        }
+
+        .lesson-row.done .lesson-main,
+        .lesson-row.done .lesson-hw {
+            text-decoration: line-through;
+            color: var(--muted);
+        }
+
+        .chk {
+            width: 15px;
+            height: 15px;
+            accent-color: var(--success);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .lesson-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .lesson-time {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--primary);
+            background: var(--primary-light);
+            padding: 1px 4px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .lesson-subject {
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .lesson-hw {
+            font-size: 11px;
+            color: #374151;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            flex: 1;
+            min-width: 80px;
+        }
+
+        .lesson-hw.empty {
+            color: var(--muted);
+            font-style: italic;
+        }
+
+        .btn-del {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 12px;
+            cursor: pointer;
+            padding: 2px 4px;
+            flex-shrink: 0;
+        }
+
+        .btn-del:hover {
+            color: var(--danger);
+        }
+
+        .empty-msg {
+            text-align: center;
+            font-size: 12px;
+            color: var(--muted);
+            margin: auto;
+        }
+
+        @container widget (max-width: 340px) {
+            .widget-root { padding: 4px; }
+            .add-form.open { grid-template-columns: 1fr; }
+            .lesson-time { display: none; }
+            .lesson-body { flex-direction: column; gap: 1px; }
+            .lesson-hw { width: 100%; font-size: 10px; }
+            .lesson-subject { font-size: 11px; }
+        }
+
+        @container widget (max-height: 200px) {
+            .header { display: none; }
+            .days-bar { margin-bottom: 4px; }
+            .day-btn { padding: 2px 0; font-size: 10px; }
+            .lesson-row { padding: 2px 4px; min-height: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="widget-root" id="widget-root">
+    <div class="header">
+        <div class="title" id="header-title">📚 Расписание и ДЗ</div>
+        <button class="btn-toggle-form" id="toggle-form-btn">+ Урок</button>
+    </div>
+
+    <div class="days-bar" id="days-bar"></div>
+
+    <form class="add-form" id="add-form">
+        <input type="text" id="in-time" placeholder="08:30">
+        <input type="text" id="in-subj" placeholder="Предмет" required>
+        <input type="text" id="in-hw" placeholder="ДЗ (необяз.)">
+        <button type="submit" class="btn-save">ОК</button>
+    </form>
+
+    <div class="lessons-scroll" id="lessons-list"></div>
+</div>
+
+<script>
+    const DAYS = [
+        { id: 0, short: 'Пн', mini: 'П', full: 'Понедельник' },
+        { id: 1, short: 'Вт', mini: 'В', full: 'Вторник' },
+        { id: 2, short: 'Ср', mini: 'С', full: 'Среда' },
+        { id: 3, short: 'Чт', mini: 'Ч', full: 'Четверг' },
+        { id: 4, short: 'Пт', mini: 'П', full: 'Пятница' },
+        { id: 5, short: 'Сб', mini: 'С', full: 'Суббота' }
+    ];
+
+    const todayJs = new Date().getDay();
+    let activeDay = (todayJs === 0) ? 0 : todayJs - 1;
+
+    let data = JSON.parse(localStorage.getItem('compact_schedule_v1')) || {
+        0: [
+            { id: 1, time: '08:30', subj: 'Алгебра', hw: 'Стр. 45, № 124, 125', done: false },
+            { id: 2, time: '09:25', subj: 'Физика', hw: '§12 учить формулы', done: true },
+            { id: 3, time: '10:25', subj: 'История', hw: '', done: false }
+        ],
+        1: [], 2: [], 3: [], 4: [], 5: []
+    };
+
+    const daysBar = document.getElementById('days-bar');
+    const lessonsList = document.getElementById('lessons-list');
+    const addForm = document.getElementById('add-form');
+    const toggleBtn = document.getElementById('toggle-form-btn');
+    const headerTitle = document.getElementById('header-title');
+    const rootEl = document.getElementById('widget-root');
+
+    function save() {
+        localStorage.setItem('compact_schedule_v1', JSON.stringify(data));
+    }
+
+    function renderDays() {
+        const isMini = rootEl.clientWidth < 260;
+        daysBar.innerHTML = '';
+        DAYS.forEach(d => {
+            const btn = document.createElement('button');
+            btn.className = `day-btn ${d.id === activeDay ? 'active' : ''}`;
+            btn.textContent = isMini ? d.mini : d.short;
+            btn.onclick = () => {
+                activeDay = d.id;
+                headerTitle.textContent = `📚 ${d.full}`;
+                renderDays();
+                renderLessons();
+            };
+            daysBar.appendChild(btn);
+        });
+    }
+
+    function renderLessons() {
+        lessonsList.innerHTML = '';
+        const list = data[activeDay] || [];
+
+        if (list.length === 0) {
+            lessonsList.innerHTML = `<div class="empty-msg">Уроков нет. Нажмите «+ Урок»</div>`;
+            return;
+        }
+
+        list.forEach(item => {
+            const row = document.createElement('div');
+            row.className = `lesson-row ${item.done ? 'done' : ''}`;
+
+            const timeHtml = item.time ? `<span class="lesson-time">${esc(item.time)}</span>` : '';
+            const hwText = item.hw ? esc(item.hw) : '+ ДЗ';
+
+            row.innerHTML = `
+                <input type="checkbox" class="chk" ${item.done ? 'checked' : ''}>
+                <div class="lesson-body">
+                    ${timeHtml}
+                    <span class="lesson-subject lesson-main">${esc(item.subj)}</span>
+                    <span class="lesson-hw ${!item.hw ? 'empty' : ''}" title="Нажмите, чтобы изменить ДЗ">${hwText}</span>
+                </div>
+                <button class="btn-del" title="Удалить">✕</button>
+            `;
+
+            row.querySelector('.chk').onchange = (e) => {
+                item.done = e.target.checked;
+                save();
+                renderLessons();
+            };
+
+            row.querySelector('.lesson-hw').onclick = () => {
+                const val = prompt(`ДЗ по предмету «${item.subj}»:`, item.hw);
+                if (val !== null) {
+                    item.hw = val.trim();
+                    save();
+                    renderLessons();
+                }
+            };
+
+            row.querySelector('.btn-del').onclick = () => {
+                data[activeDay] = data[activeDay].filter(x => x.id !== item.id);
+                save();
+                renderLessons();
+            };
+
+            lessonsList.appendChild(row);
+        });
+    }
+
+    toggleBtn.onclick = () => {
+        addForm.classList.toggle('open');
+        toggleBtn.textContent = addForm.classList.contains('open') ? '✕' : '+ Урок';
+        if (addForm.classList.contains('open')) {
+            document.getElementById('in-subj').focus();
+        }
+    };
+
+    addForm.onsubmit = (e) => {
+        e.preventDefault();
+        const time = document.getElementById('in-time').value.trim();
+        const subj = document.getElementById('in-subj').value.trim();
+        const hw = document.getElementById('in-hw').value.trim();
+
+        if (!data[activeDay]) data[activeDay] = [];
+        data[activeDay].push({ id: Date.now(), time, subj, hw, done: false });
+        save();
+        renderLessons();
+
+        document.getElementById('in-time').value = '';
+        document.getElementById('in-subj').value = '';
+        document.getElementById('in-hw').value = '';
+        addForm.classList.remove('open');
+        toggleBtn.textContent = '+ Урок';
+    };
+
+    function esc(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    new ResizeObserver(() => renderDays()).observe(rootEl);
+
+    headerTitle.textContent = `📚 ${DAYS[activeDay].full}`;
+    renderDays();
+    renderLessons();
+</script>
+</body>
+</html>
